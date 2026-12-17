@@ -10,14 +10,11 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Vánoční elektrotechnická výzva 🎄">
 <meta property="og:description" content="Výuková hra Střední školy technických profesí Olomouc. Pět elektrotechnických úloh, pět kódů, slavnostní finále.">
-<meta property="og:url" content="https://tarapyr.github.io/vanocni-elektrotechnicka-vyzva/">
-<meta property="og:image" content="https://tarapyr.github.io/vanocni-elektrotechnicka-vyzva/social-preview.png">
-<meta property="og:image:secure_url" content="https://tarapyr.github.io/vanocni-elektrotechnicka-vyzva/social-preview.png">
+<!-- Pro spolehlivý náhled na Facebooku po publikování změňte relativní og:image níže na absolutní https URL; viz NAVOD_zverejneni.txt. -->
+<meta property="og:image" content="social-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://tarapyr.github.io/vanocni-elektrotechnicka-vyzva/social-preview.png">
-<link rel="canonical" href="https://tarapyr.github.io/vanocni-elektrotechnicka-vyzva/">
 <style>
 :root{--ink:#172b44;--sub:#536c84;--edge:#d9e3ed;--blue:#2768ab;--dark:#102a47;--green:#107d68;--gold:#dda032;--paper:#fff;--bg:#edf3f8}
 *{box-sizing:border-box}
@@ -173,7 +170,7 @@ button.navbtn.next:hover{background:#07584d}
  .codeForm{gap:7px}
  .codeOpen{padding:7px 10px}
 }
-@media (max-width:600px){.codeForm label{width:100%}.codeForm input{flex:1}.codeForm button{flex:1}.codeMsg{flex-basis:100%}}
+@media (max-width:600px){.codeForm label{width:100%}.codeForm input{flex:1}.codeForm button{flex:1}.codeMsg{flex-basis:100%}.mobileCodeHost{display:block}.missionActions .codePanel,.missionActions .codeOpen.mobileMirrorHidden{display:none}}
 
 /* Public player mode */
 .liveScore{font-size:.92rem;font-weight:850;color:#245a82;background:#edf6ff;padding:5px 10px;border-radius:9px}
@@ -394,6 +391,7 @@ button.navbtn.next:hover{background:#07584d}
     </svg>
    </div>
    <div class="cityFooter"><div class="status" id="status">Rozsvíceno: <strong>0 z 5</strong> oblastí</div><div class="liveScore" id="liveScore" aria-live="polite">Body: <strong>0 / 550</strong></div><div class="cityLegend" id="legend" aria-label="Stav pěti zakázek"></div></div>
+   <div class="mobileCodeHost" id="mobileCodeHost" aria-live="polite"></div>
   </section>
   <section class="mission" aria-live="polite">
    <div class="missionTop"><div class="missionIcon" id="missionIcon">🎄</div><div><div class="missionCount" id="missionCount">Zahájení</div><h2 id="missionTitle">Zprovozněte vánoční ulici</h2></div></div>
@@ -463,6 +461,10 @@ function rank(points){if(points>=500)return 'Mistr vánočního osvětlení';if(
 function finaleContent(){const n=state.done.filter(Boolean).length;let rows=missions.map((m,i)=>`<tr><td>${i+1}. ${m.name}</td><td>${state.points[i]} / 100</td></tr>`).join('');return `<div class="finishHero"><div class="finishCup">🏆</div><h3>🎄 Vánoční město svítí!</h3><div class="finishNumber">${total()} <span>/ 550 bodů</span></div><strong>${rank(total())}</strong><p>Dokončeno ${n} z 5 elektrotechnických výzev a bonus.</p></div>
 <table class="scoreTable"><thead><tr><th>Úloha</th><th>Body</th></tr></thead><tbody>${rows}<tr><td>Bonusová kontrola</td><td>${state.bonusPoints} / 50</td></tr></tbody></table>
 <p class="subhint">Výsledky zůstávají jen v tvém prohlížeči. Můžeš sdílet svůj bodový výsledek bez registrace.</p><p class="schoolSignature"><a href="https://www.kosinka.com/" target="_blank" rel="noopener noreferrer">Střední škola technických profesí Olomouc</a> · Vánoční elektrotechnická výzva 2026</p>`;}
+function codePanelMarkup(i,m){return state.done[i]
+ ? `<div class="codeOpen mobileMirrorHidden" role="status">🔓 Okruh svítí · <strong>+${state.points[i]} bodů</strong><small> Hotovo! Přejdi na další zakázku.</small></div>`
+ : `<div class="codePanel"><div class="codePrompt">Zadej číselnou hodnotu <strong>${m.codeTarget}</strong> bez jednotky. Lze použít desetinnou čárku i tečku.</div><form class="codeForm" id="codeForm" novalidate><label for="codeInput">🔐 Kód</label><input id="codeInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="např. 1,6" aria-describedby="codeMsg" aria-label="Číselný výsledek úlohy" required><button type="submit">Odemknout světla</button><span class="codeMsg" id="codeMsg" role="status" aria-live="polite"></span></form></div>`;
+}
 function draw(){const stage=state.stage;const count=state.done.filter(Boolean).length;
  $('status').innerHTML=`Rozsvíceno: <strong>${count} z 5</strong> oblastí`;
  $('liveScore').innerHTML=`Body: <strong>${total()} / 550</strong>`;
@@ -483,11 +485,11 @@ function draw(){const stage=state.stage;const count=state.done.filter(Boolean).l
  if(state.hint[stage])content+=`<div class="reveal hint"><h3>💡 Nápověda</h3><p>${m.hint}</p></div>`;
  if(state.sol[stage])content+=`<div class="reveal answer"><h3>✓ Postup a řešení</h3>${m.sol}</div>`;
  actions=`<button type="button" class="action secondary" data-a="hint">${state.hint[stage]?'Skrýt nápovědu':'💡 Nápověda (−20 b.)'}</button><button type="button" class="action secondary" data-a="solution">${state.sol[stage]?'Skrýt řešení':'▣ Ukázat řešení (před odemčením 0 b.)'}</button>`;
- actions+=state.done[stage] ? `<div class="codeOpen" role="status">🔓 Okruh svítí · <strong>+${state.points[stage]} bodů</strong><small> Hotovo! Přejdi na další zakázku.</small></div>`
- : `<div class="codePanel"><div class="codePrompt">Zadej číselnou hodnotu <strong>${m.codeTarget}</strong> bez jednotky. Lze použít desetinnou čárku i tečku.</div><form class="codeForm" id="codeForm" novalidate><label for="codeInput">🔐 Kód</label><input id="codeInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="např. 1,6" aria-describedby="codeMsg" aria-label="Číselný výsledek úlohy" required><button type="submit">Odemknout světla</button><span class="codeMsg" id="codeMsg" role="status" aria-live="polite"></span></form></div>`;
+ actions+=codePanelMarkup(stage,m);
  }else if(stage===5){content=bonusContent();actions=state.bonusSolved?'':'<button type="button" class="action secondary" data-a="bonusReveal">▣ Zobrazit řešení bonusu (0 b.)</button>';}
  else {content=finaleContent();actions='<button type="button" class="action gold" data-a="share">↗ Sdílet výsledek</button>';}
  $('missionContent').innerHTML=content;$('missionActions').innerHTML=actions;
+ $('mobileCodeHost').innerHTML=(stage>=0&&stage<5)?codePanelMarkup(stage,missions[stage]):'';
  $('footerHint').textContent=stage===-1?'Bez přihlášení · s kalkulačkou · individuálně.':stage<5?'Správný výpočet → číselný kód → rozsvícení části města.':stage===5?'Označ chybný výrok a vyber jeho správnou opravu.':'Zvládnuto! Sdílej výsledek nebo si zahraj znovu.';
  save();
 }
