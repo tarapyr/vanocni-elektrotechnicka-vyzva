@@ -150,6 +150,14 @@ button.navbtn.next:hover{background:#07584d}
 @media(max-width:950px){.main{grid-template-columns:1fr}.cityWrap{max-height:43vh}.missionContent{overflow:visible}.visualTop span{display:none}.missionActions{margin-top:auto}}
 @media(max-width:660px){.app{padding:10px}.headerSub{display:none}.headActions{gap:4px}.headActions button{font-size:.75rem;padding:8px}.steps{grid-template-columns:repeat(4,1fr)}.step{font-size:.65rem;padding:5px}.cityFooter{flex-wrap:wrap}.footerHint{display:none}nav.bottom{gap:4px}nav.bottom .navbtn{font-size:.77rem;padding:8px 9px}}
 
+/* Zadávání kódu: na mobilu přímo pod obrázkem města. */
+.mobileCodeHost{display:none}
+.mobileCodeHost .codePanel{background:#eef5fb;border:1px solid #c9ddec;border-radius:11px;padding:10px 12px}
+.mobileCodeHost .codeOpen{margin:0}
+@media (max-width:600px){
+ .mobileCodeHost{display:block;padding:9px 10px 11px;background:#fff;border-top:1px solid #e8eef5}
+ .missionActions .codePanel,.missionActions .codeOpen{display:none}
+}
 /* Číselný kód vypočtený týmem odemyká příslušnou oblast města. */
 .missionActions .codePanel{flex-basis:100%;width:100%;background:#eef5fb;border:1px solid #c9ddec;border-radius:11px;padding:8px 11px}
 .codePrompt{font-size:.78rem;color:#486982;font-weight:700;margin-bottom:5px}
@@ -410,15 +418,109 @@ const missions=[
  {name:'Vzájemná indukčnost',icon:'🔗',place:'Dvojice cívek',code:1.9,codeTarget:'výsledné indukčnosti L (ne M)',story:'Pro vánoční instalaci jsou připraveny dvě magneticky vázané cívky. Technici je potřebují spojit sériově tak, aby se jejich magnetické toky podporovaly.',data:'L₁ = <strong>0,40 H</strong> &nbsp; · &nbsp; L₂ = <strong>0,90 H</strong><br>Činitel vazby κ = <strong>0,50</strong>',ask:'Vypočítejte vzájemnou indukčnost M a výslednou indukčnost při souhlasném sériovém spojení.',hint:'Nejprve M = κ√(L₁L₂). Při souhlasném sériovém zapojení přičtěte 2M.',sol:'<div class="mathline">M = κ√(L₁ · L₂) = 0,50 · √(0,40 · 0,90) = <strong>0,30 H</strong></div><div class="mathline">L = L₁ + L₂ + 2M</div><div class="mathline">L = 0,40 + 0,90 + 2 · 0,30 = <strong>1,90 H</strong></div><p>U nesouhlasného zapojení by se člen 2M naopak <strong>odečítal</strong>.</p>',check:'M = 0,30 H; L = 1,90 H'},
  {name:'Energie magnetického pole',icon:'✨',place:'Elektromagnet',code:0.9,codeTarget:'energie Wₘ při proudu 3 A',story:'Posledním zařízením je elektromagnet ovládající dekoraci u vánočního stromu. Zjistěte, jaká energie je uložena v jeho magnetickém poli.',data:'L = <strong>0,20 H</strong><br>I = <strong>3,0 A</strong>',ask:'Kolik energie je uloženo v magnetickém poli? A jak se změní při dvojnásobném proudu?',hint:'Energie je úměrná druhé mocnině proudu: Wₘ = ½ · L · I².',sol:'<div class="mathline">Wₘ = <span class="frac"><span class="top">1</span><span class="bottom">2</span></span> · L · I² = 0,5 · 0,20 · 3² = <strong>0,90 J</strong></div><p>Při dvojnásobném proudu (6 A) je energie <strong>3,60 J</strong>, tedy <strong>čtyřnásobná</strong>.</p>',check:'Wₘ = 0,90 J; při 6 A je 3,60 J'}
 ];
+
+/* Jednotlivé sady čísel jsou volené tak, aby výsledek měl nejvýše dvě desetinná místa.
+   Náhodně promíchaný zásobník brání opakování varianty až do vyčerpání sady. */
+const variantBanks=[
+ // transformátor: N1, U2 (U1=230 V)
+ [[1150,24],[920,12],[1380,24],[1610,18],[1840,12],[1150,36],[2070,18],[1610,30],[2300,15],[2760,14],[1840,36],[2530,20]],
+ // generátor: B, l, v
+ [[.8,.4,5],[.6,.5,4],[1,.3,5],[.5,.4,4],[.75,.4,8],[.9,.5,6],[.4,.3,5],[1.2,.3,5],[1,.25,8],[.7,.4,5],[.8,.5,7],[.6,.3,5]],
+ // vlastní indukčnost: L, i1, i2, dt
+ [[.3,.5,2.5,.1],[.2,.4,2.4,.1],[.25,.5,3,.1],[.5,.6,2.6,.2],[.3,.5,3.5,.2],[.4,.5,2.5,.1],[.15,.5,2.5,.2],[.6,.5,2,.1],[.25,.8,2.8,.2],[.4,.5,3.5,.1],[.35,1,2,.2],[.12,.2,2.7,.1]],
+ // vzájemná indukčnost: L1, L2, k
+ [[.4,.9,.5],[.1,.4,.5],[.9,1.6,.5],[.25,1,.6],[.16,.36,.5],[.36,.64,.75],[.25,.49,.4],[.16,.81,.5],[.64,1,.25],[.04,.25,.6],[.09,.36,.5],[.64,.81,.5]],
+ // energie pole: L, I
+ [[.2,3],[.3,2],[.4,3],[.5,2],[.6,2],[.1,4],[.25,4],[.8,3],[.2,4],[.15,2],[.5,4],[.4,4]],
+];
+const bonusSets=[
+ {wrong:'Zdvojnásobíme-li proud v lineární cívce, zdvojnásobí se energie jejího magnetického pole.',true1:'Ideální transformátor může zvýšit napětí, aniž by zvýšil přenášený výkon.',true2:'Při vypínání cívky může vzniknout přepětí.',answers:['Energie vzroste čtyřikrát.','Energie vzroste dvakrát.','Energie se nezmění.','Energie klesne na polovinu.'],explain:'Energie je úměrná druhé mocnině proudu, proto se při dvojnásobném proudu zvětší čtyřikrát.'},
+ {wrong:'Při dvojnásobné rychlosti vodiče v témže magnetickém poli se indukované napětí zmenší na polovinu.',true1:'Pohyb vodiče v magnetickém poli může indukovat napětí.',true2:'V ideálním transformátoru má primární a sekundární napětí stejnou frekvenci.',answers:['Indukované napětí se zdvojnásobí.','Indukované napětí se zmenší na polovinu.','Indukované napětí se nezmění.','Indukované napětí vzroste čtyřikrát.'],explain:'Při stejném magnetickém poli a délce vodiče platí Uᵢ = B·l·v. Napětí je přímo úměrné rychlosti.'},
+ {wrong:'V rozpojeném obvodu cívkou trvale protéká proud, pokud se v ní indukuje napětí.',true1:'Pohyb magnetu vůči cívce může vyvolat indukované napětí.',true2:'Proud v uzavřené cívce může podle Lenzova zákona brzdit pohyb magnetu.',answers:['V rozpojeném obvodu se může indukovat napětí, ale neprotéká jím proud.','Rozpojeným obvodem prochází větší proud než zkratovanou cívkou.','Napětí vzniká jen v sepnuté cívce.','Proud v cívce nezávisí na uzavření obvodu.'],explain:'Indukované napětí může existovat i při rozpojeném obvodu. Trvalý vodivý proud však neprotéká.'},
+ {wrong:'Je-li na ideálním transformátoru při stejném primárním napětí poloviční počet sekundárních závitů, sekundární napětí se zdvojnásobí.',true1:'Transformátor pracuje na principu elektromagnetické indukce.',true2:'Při nižším sekundárním napětí může být při stejném výkonu vyšší sekundární proud.',answers:['Sekundární napětí se zmenší na polovinu.','Sekundární napětí se zdvojnásobí.','Sekundární napětí se nezmění.','Sekundární napětí klesne na čtvrtinu.'],explain:'Pro ideální transformátor platí U₂/U₁ = N₂/N₁. Poloviční počet závitů znamená poloviční napětí.'},
+ {wrong:'Je-li činitel magnetické vazby κ = 0, jsou dvě cívky vzájemně maximálně induktivně vázané.',true1:'Vzájemná indukčnost závisí na magnetickém spojení cívek.',true2:'Pro κ = 1 se magnetický tok cívek ideálně úplně váže.',answers:['Pro κ = 0 je vzájemná indukčnost M = 0.','Pro κ = 0 je vzájemná indukčnost největší.','Pro κ = 0 je vzájemná indukčnost záporná.','Hodnota κ vůbec nemá vliv na M.'],explain:'Platí M = κ√(L₁L₂). Při nulovém činiteli vazby je vzájemná indukčnost nulová.'},
+ {wrong:'Při souhlasném sériovém spojení magneticky vázaných cívek se vzájemná indukčnost odčítá: L = L₁ + L₂ − 2M.',true1:'Magnetické působení dvou cívek závisí na směru proudu ve vinutích.',true2:'Při nesouhlasném sériovém spojení magneticky vázaných cívek se vzájemná indukčnost odčítá.',answers:['Při souhlasném zapojení platí L = L₁ + L₂ + 2M.','Při souhlasném zapojení platí L = L₁ + L₂ − 2M.','Při souhlasném zapojení platí L = 2M.','Při souhlasném zapojení platí L = L₁ − L₂.'],explain:'Magnetické toky se při souhlasném sériovém zapojení podporují, proto se přičítá člen 2M.'}
+];
+const VARIANT_BAGS_KEY='vanoce-elektro-variant-bags-v2';
+function nfmt(v){return (Math.round((v+Number.EPSILON)*100)/100).toLocaleString('cs-CZ',{maximumFractionDigits:2});}
+function rnd(n){if(globalThis.crypto&&crypto.getRandomValues){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}return Math.floor(Math.random()*n);}
+function shuffled(n){const a=Array.from({length:n},(_,i)=>i);for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function chooseVariants(previous){
+ let bags;
+ try{bags=JSON.parse(localStorage.getItem(VARIANT_BAGS_KEY)||'null');}catch(e){}
+ if(!Array.isArray(bags)||bags.length!==5)bags=[[],[],[],[],[]];
+ const picks=[];
+ for(let i=0;i<5;i++){
+  let q=Array.isArray(bags[i])?bags[i].filter(v=>Number.isInteger(v)&&v>=0&&v<variantBanks[i].length):[];
+  if(!q.length)q=shuffled(variantBanks[i].length);
+  const prev=previous?.[i];
+  if(q[q.length-1]===prev){const other=q.findIndex(v=>v!==prev);if(other>=0)[q[other],q[q.length-1]]=[q[q.length-1],q[other]];}
+  picks.push(q.pop());bags[i]=q;
+ }
+ try{localStorage.setItem(VARIANT_BAGS_KEY,JSON.stringify(bags));}catch(e){}
+ return picks;
+}
+function applyVariants(){
+ state.variantIndices.forEach((v,i)=>{
+  const base=variantBanks[i][v],m=missions[i];
+  if(i===0){const [N1,U2]=base;const U1=230,N2=N1*U2/U1;
+   m.code=N2;m.codeTarget='počtu sekundárních závitů N₂';
+   m.data=`U₁ = <strong>${nfmt(U1)} V</strong> &nbsp; · &nbsp; N₁ = <strong>${nfmt(N1)} závitů</strong><br>Požadované U₂ = <strong>${nfmt(U2)} V</strong>`;
+   m.sol=`<div class="mathline">N₂ = <span class="frac"><span class="top">N₁ · U₂</span><span class="bottom">U₁</span></span> = <span class="frac"><span class="top">${nfmt(N1)} · ${nfmt(U2)}</span><span class="bottom">${nfmt(U1)}</span></span> = <strong>${nfmt(N2)} závitů</strong></div><p>Jde o <strong>snižovací</strong> transformátor. Frekvence se převodem nemění.</p>`;
+  }else if(i===1){const [B,l,vv]=base;const U= B*l*vv;
+   m.code=U;m.codeTarget='indukovaného napětí Uᵢ';
+   m.data=`B = <strong>${nfmt(B)} T</strong> &nbsp; · &nbsp; l = <strong>${nfmt(l)} m</strong><br>v = <strong>${nfmt(vv)} m·s⁻¹</strong>`;
+   m.sol=`<div class="mathline">Uᵢ = B · l · v = ${nfmt(B)} · ${nfmt(l)} · ${nfmt(vv)} = <strong>${nfmt(U)} V</strong></div><p>Mechanická energie se přeměňuje na elektrickou.</p>`;
+  }else if(i===2){const [L,i1,i2,dt]=base;const di=i2-i1,U=L*di/dt;
+   m.code=U;m.codeTarget='velikosti indukovaného napětí |uᵢ|';
+   m.data=`L = <strong>${nfmt(L)} H</strong><br>i se změní z <strong>${nfmt(i1)} A</strong> na <strong>${nfmt(i2)} A</strong> za <strong>${nfmt(dt)} s</strong>`;
+   m.sol=`<div class="mathline">Δi = ${nfmt(i2)} − ${nfmt(i1)} = ${nfmt(di)} A</div><div class="mathline">|uᵢ| = L · <span class="frac"><span class="top">|Δi|</span><span class="bottom">Δt</span></span> = ${nfmt(L)} · <span class="frac"><span class="top">${nfmt(di)}</span><span class="bottom">${nfmt(dt)}</span></span> = <strong>${nfmt(U)} V</strong></div><p>Indukované napětí <strong>brání růstu proudu</strong>.</p>`;
+  }else if(i===3){const [L1,L2,k]=base;const M=k*Math.sqrt(L1*L2),L=L1+L2+2*M;
+   m.code=Math.round(L*100)/100;m.codeTarget='výsledné indukčnosti L (ne M)';
+   m.data=`L₁ = <strong>${nfmt(L1)} H</strong> &nbsp; · &nbsp; L₂ = <strong>${nfmt(L2)} H</strong><br>Činitel vazby κ = <strong>${nfmt(k)}</strong>`;
+   m.sol=`<div class="mathline">M = κ√(L₁·L₂) = ${nfmt(k)} · √(${nfmt(L1)} · ${nfmt(L2)}) = <strong>${nfmt(M)} H</strong></div><div class="mathline">L = L₁ + L₂ + 2M = ${nfmt(L1)} + ${nfmt(L2)} + 2 · ${nfmt(M)} = <strong>${nfmt(L)} H</strong></div><p>Při nesouhlasném zapojení by se člen 2M naopak <strong>odečítal</strong>.</p>`;
+  }else {const [L,I]=base,W=.5*L*I*I,W2=4*W;
+   m.code=W;m.codeTarget='energie Wₘ při proudu '+nfmt(I)+' A';
+   m.data=`L = <strong>${nfmt(L)} H</strong><br>I = <strong>${nfmt(I)} A</strong>`;
+   m.sol=`<div class="mathline">Wₘ = <span class="frac"><span class="top">1</span><span class="bottom">2</span></span> · L · I² = 0,5 · ${nfmt(L)} · ${nfmt(I)}² = <strong>${nfmt(W)} J</strong></div><p>Při dvojnásobném proudu (${nfmt(2*I)} A) je energie <strong>${nfmt(W2)} J</strong>, tedy <strong>čtyřnásobná</strong>.</p>`;
+  }
+  m.check=nfmt(m.code);
+ });
+}
+function newBonus(previous){let n=rnd(bonusSets.length);if(n===previous)n=(n+1+rnd(bonusSets.length-1))%bonusSets.length;return n;}
+
 const KEY='vanoce-elektro-verejna-v1';
-const state={stage:-1,done:[false,false,false,false,false],hint:[false,false,false,false,false],sol:[false,false,false,false,false],solViewed:[false,false,false,false,false],hintViewed:[false,false,false,false,false],bonusSolved:false,bonusViewed:false,attempts:[0,0,0,0,0],bonusAttempts:0,points:[0,0,0,0,0],bonusPoints:0};
+const state={stage:-1,done:[false,false,false,false,false],hint:[false,false,false,false,false],sol:[false,false,false,false,false],solViewed:[false,false,false,false,false],hintViewed:[false,false,false,false,false],bonusSolved:false,bonusViewed:false,attempts:[0,0,0,0,0],bonusAttempts:0,points:[0,0,0,0,0],bonusPoints:0,variantIndices:null,bonusVariant:0,bonusPosition:2,bonusOptionShift:0};
 const $=id=>document.getElementById(id);
 const total=()=>state.points.reduce((a,b)=>a+b,0)+state.bonusPoints;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(_e){}}
-function restore(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;for(const k of ['done','hint','sol','solViewed','hintViewed','attempts','points']){if(Array.isArray(d[k])&&d[k].length===5)state[k]=d[k].slice();}
-for(const k of ['stage','bonusAttempts','bonusPoints'])if(Number.isFinite(d[k]))state[k]=d[k];
-for(const k of ['bonusSolved','bonusViewed'])if(typeof d[k]==='boolean')state[k]=d[k];
-state.stage=Math.max(-1,Math.min(6,state.stage));}catch(_e){}}
+function restore(){
+ let d=null;
+ try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+ if(d){
+  for(const k of ['done','hint','sol','solViewed','hintViewed','attempts','points']){
+   if(Array.isArray(d[k])&&d[k].length===5)state[k]=d[k].slice();
+  }
+  for(const k of ['stage','bonusAttempts','bonusPoints'])if(Number.isFinite(d[k]))state[k]=d[k];
+  for(const k of ['bonusSolved','bonusViewed'])if(typeof d[k]==='boolean')state[k]=d[k];
+  state.stage=Math.max(-1,Math.min(6,state.stage));
+  if(Array.isArray(d.variantIndices)&&d.variantIndices.length===5&&d.variantIndices.every((v,i)=>Number.isInteger(v)&&v>=0&&v<variantBanks[i].length)){
+    state.variantIndices=d.variantIndices.slice();
+  }else{
+    // Rozehranou hru ze starší verze neměníme: index 0 je původní zadání.
+    state.variantIndices=[0,0,0,0,0];
+  }
+  if(Number.isInteger(d.bonusVariant)&&d.bonusVariant>=0&&d.bonusVariant<bonusSets.length)state.bonusVariant=d.bonusVariant;
+  if(Number.isInteger(d.bonusPosition)&&d.bonusPosition>=0&&d.bonusPosition<3)state.bonusPosition=d.bonusPosition;
+  if(Number.isInteger(d.bonusOptionShift)&&d.bonusOptionShift>=0&&d.bonusOptionShift<4)state.bonusOptionShift=d.bonusOptionShift;
+ }else{
+  state.variantIndices=chooseVariants(null);
+  state.bonusVariant=rnd(bonusSets.length);
+  state.bonusPosition=rnd(3);
+  state.bonusOptionShift=rnd(4);
+ }
+ applyVariants();
+}
 function createLights(){
  const palette=['#ff6f94','#ffe46b','#58dcff','#7ff4b3','#ffa65b','#bfa0ff','#ff8fdc'];
  for(let i=0;i<5;i++){
@@ -448,22 +550,31 @@ function introContent(){return `<p class="story">Ve vánočním městě zhasla s
 <div class="questionBox"><strong>Jak hrát?</strong><p>Čeká tě <strong>pět krátkých elektrotechnických úloh</strong>. U každé vypočítej výsledek a zadej jej jako <strong>číselný kód</strong> (bez jednotky). Správný kód rozsvítí další část města.</p></div>
 <p class="prompt">Stačí papír a kalkulačka. Vzorce, správné jednotky a postup jsou důležitější než rychlost.</p>
 <div class="scoreHelp"><strong>🎯 Bodování:</strong> 100 bodů za úlohu bez pomoci, nápověda −20, každý chybný kód −10. Pokud si před odemčením zobrazíš celé řešení, okruh můžeš dokončit, ale získáš 0 bodů. Bonus má hodnotu až 50 bodů.</div>
-<p class="subhint">Hra je zdarma, bez účtu. Postup se ukládá jen do tohoto prohlížeče. Doporučeno pro studenty elektrotechniky.</p><p class="schoolSignature">Výukovou aktivitu připravila <a href="https://www.kosinka.com/" target="_blank" rel="noopener noreferrer">Střední škola technických profesí Olomouc</a>.</p>`;}
-function bonusContent(){return `<p class="story">Celé město už skoro svítí. Před finálním rozsvícením zbývá odhalit jednu chybu v technické zprávě.</p>
-<div class="questionBox"><strong>Který výrok je chybný?</strong></div>
-<div class="data" style="line-height:1.55"><p><strong>A.</strong> Ideální transformátor může zvýšit napětí, aniž by zvýšil přenášený výkon.</p><p style="margin:7px 0"><strong>B.</strong> Při vypínání cívky může vzniknout přepětí.</p><p><strong>C.</strong> Zdvojnásobíme-li proud v lineární cívce, zdvojnásobí se energie jejího magnetického pole.</p></div>
-${state.bonusSolved?`<div class="reveal answer"><h3>✅ Správné řešení bonusu</h3><p>Chybný je výrok <strong>C</strong>. Energie je úměrná druhé mocnině proudu, proto se při dvojnásobném proudu zvětší <strong>čtyřikrát</strong>.</p><p>Bonus: <strong>+${state.bonusPoints} bodů</strong>.</p></div>`:
-`<div class="bonusBox"><form id="bonusForm"><fieldset><legend>1. Vyber chybný výrok</legend><label><input type="radio" name="statement" value="A" required> A</label><label><input type="radio" name="statement" value="B"> B</label><label><input type="radio" name="statement" value="C"> C</label></fieldset>
-<label class="bonusPrompt" for="bonusReason">2. Jak by měl být chybný výrok opraven?</label>
-<select id="bonusReason" required><option value="">— Vyber vysvětlení —</option><option value="2">Energie by se zvětšila dvakrát.</option><option value="4">Energie by se zvětšila čtyřikrát.</option><option value="1">Energie by se nezměnila.</option><option value="0">Energie by se zmenšila na polovinu.</option></select>
-<button type="submit" class="action green bonusSubmit">Ověřit bonus</button><div class="codeMsg" id="bonusMsg" role="status" aria-live="polite"></div></form></div>`}`;}
+<p class="subhint">Hra je zdarma, bez účtu. Při každé nové hře se mění čísla v zadání a také bonusová otázka. Postup se ukládá jen do tohoto prohlížeče. Doporučeno pro studenty elektrotechniky.</p><p class="schoolSignature">Výukovou aktivitu připravila <a href="https://www.kosinka.com/" target="_blank" rel="noopener noreferrer">Střední škola technických profesí Olomouc</a>.</p>`;}
+function bonusContent(){
+ const bonus=bonusSets[state.bonusVariant];
+ const trueStatements=[bonus.true1,bonus.true2];
+ let ti=0;
+ const statements=['A','B','C'].map((letter,i)=>({letter,text:i===state.bonusPosition?bonus.wrong:trueStatements[ti++]}));
+ const reasons=[...bonus.answers.slice(state.bonusOptionShift),...bonus.answers.slice(0,state.bonusOptionShift)];
+ return `<p class="story">Celé město už skoro svítí. Před finálním rozsvícením zbývá odhalit jednu chybu v technické zprávě.</p>
+ <div class="questionBox"><strong>Který výrok je chybný?</strong></div>
+ <div class="data" style="line-height:1.55">${statements.map(x=>`<p><strong>${x.letter}.</strong> ${x.text}</p>`).join('')}</div>
+ ${state.bonusSolved?`<div class="reveal answer"><h3>✓ Řešení bonusu</h3><p>Chybný je výrok <strong>${'ABC'[state.bonusPosition]}</strong>.</p><p><strong>Správná oprava:</strong> ${bonus.answers[0]}</p><p>${bonus.explain}</p><p>Bonus: <strong>+${state.bonusPoints} bodů</strong>.</p></div>`:
+ `<div class="bonusBox"><form id="bonusForm"><fieldset><legend>1. Vyber chybný výrok</legend><label><input type="radio" name="statement" value="A" required> A</label><label><input type="radio" name="statement" value="B"> B</label><label><input type="radio" name="statement" value="C"> C</label></fieldset>
+ <label class="bonusPrompt" for="bonusReason">2. Jak by měl být chybný výrok opraven?</label>
+ <select id="bonusReason" required><option value="">— Vyber vysvětlení —</option>${reasons.map((r,j)=>`<option value="${r===bonus.answers[0]?'correct':'wrong'+j}">${r}</option>`).join('')}</select>
+ <button type="submit" class="action green bonusSubmit">Ověřit bonus</button><div class="codeMsg" id="bonusMsg" role="status" aria-live="polite"></div></form></div>`}`;
+}
 function rank(points){if(points>=500)return 'Mistr vánočního osvětlení';if(points>=390)return 'Zkušený elektrotechnik';if(points>=260)return 'Šikovný servisní technik';return 'Elektrotechnický učeň';}
 function finaleContent(){const n=state.done.filter(Boolean).length;let rows=missions.map((m,i)=>`<tr><td>${i+1}. ${m.name}</td><td>${state.points[i]} / 100</td></tr>`).join('');return `<div class="finishHero"><div class="finishCup">🏆</div><h3>🎄 Vánoční město svítí!</h3><div class="finishNumber">${total()} <span>/ 550 bodů</span></div><strong>${rank(total())}</strong><p>Dokončeno ${n} z 5 elektrotechnických výzev a bonus.</p></div>
 <table class="scoreTable"><thead><tr><th>Úloha</th><th>Body</th></tr></thead><tbody>${rows}<tr><td>Bonusová kontrola</td><td>${state.bonusPoints} / 50</td></tr></tbody></table>
 <p class="subhint">Výsledky zůstávají jen v tvém prohlížeči. Můžeš sdílet svůj bodový výsledek bez registrace.</p><p class="schoolSignature"><a href="https://www.kosinka.com/" target="_blank" rel="noopener noreferrer">Střední škola technických profesí Olomouc</a> · Vánoční elektrotechnická výzva 2026</p>`;}
-function codePanelMarkup(i,m){return state.done[i]
- ? `<div class="codeOpen mobileMirrorHidden" role="status">🔓 Okruh svítí · <strong>+${state.points[i]} bodů</strong><small> Hotovo! Přejdi na další zakázku.</small></div>`
- : `<div class="codePanel"><div class="codePrompt">Zadej číselnou hodnotu <strong>${m.codeTarget}</strong> bez jednotky. Lze použít desetinnou čárku i tečku.</div><form class="codeForm" id="codeForm" novalidate><label for="codeInput">🔐 Kód</label><input id="codeInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="např. 1,6" aria-describedby="codeMsg" aria-label="Číselný výsledek úlohy" required><button type="submit">Odemknout světla</button><span class="codeMsg" id="codeMsg" role="status" aria-live="polite"></span></form></div>`;
+function codePanelMarkup(i,m,place='desktop'){
+ const suffix=place==='mobile'?'Mobile':'Desktop';
+ return state.done[i]
+ ? `<div class="codeOpen" role="status">🔓 Okruh svítí · <strong>+${state.points[i]} bodů</strong><small> Hotovo! Přejdi na další zakázku.</small></div>`
+ : `<div class="codePanel"><div class="codePrompt">Zadej číselnou hodnotu <strong>${m.codeTarget}</strong> bez jednotky. Lze použít desetinnou čárku i tečku.</div><form class="codeForm" id="codeForm${suffix}" novalidate><label for="codeInput${suffix}">🔐 Kód</label><input id="codeInput${suffix}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="např. 1,6" aria-describedby="codeMsg${suffix}" aria-label="Číselný výsledek úlohy" required><button type="submit">Odemknout světla</button><span class="codeMsg" id="codeMsg${suffix}" role="status" aria-live="polite"></span></form></div>`;
 }
 function draw(){const stage=state.stage;const count=state.done.filter(Boolean).length;
  $('status').innerHTML=`Rozsvíceno: <strong>${count} z 5</strong> oblastí`;
@@ -489,21 +600,21 @@ function draw(){const stage=state.stage;const count=state.done.filter(Boolean).l
  }else if(stage===5){content=bonusContent();actions=state.bonusSolved?'':'<button type="button" class="action secondary" data-a="bonusReveal">▣ Zobrazit řešení bonusu (0 b.)</button>';}
  else {content=finaleContent();actions='<button type="button" class="action gold" data-a="share">↗ Sdílet výsledek</button>';}
  $('missionContent').innerHTML=content;$('missionActions').innerHTML=actions;
- $('mobileCodeHost').innerHTML=(stage>=0&&stage<5)?codePanelMarkup(stage,missions[stage]):'';
+ $('mobileCodeHost').innerHTML=(stage>=0&&stage<5)?codePanelMarkup(stage,missions[stage],'mobile'):'';
  $('footerHint').textContent=stage===-1?'Bez přihlášení · s kalkulačkou · individuálně.':stage<5?'Správný výpočet → číselný kód → rozsvícení části města.':stage===5?'Označ chybný výrok a vyber jeho správnou opravu.':'Zvládnuto! Sdílej výsledek nebo si zahraj znovu.';
  save();
 }
-function newGame(){state.stage=-1;state.done.fill(false);state.hint.fill(false);state.sol.fill(false);state.solViewed.fill(false);state.hintViewed.fill(false);state.points.fill(0);state.bonusSolved=false;state.bonusViewed=false;state.bonusPoints=0;state.bonusAttempts=0;state.attempts.fill(0);draw();}
+function newGame(){state.variantIndices=chooseVariants(state.variantIndices);state.bonusVariant=newBonus(state.bonusVariant);state.bonusPosition=rnd(3);state.bonusOptionShift=rnd(4);applyVariants();state.stage=-1;state.done.fill(false);state.hint.fill(false);state.sol.fill(false);state.solViewed.fill(false);state.hintViewed.fill(false);state.points.fill(0);state.bonusSolved=false;state.bonusViewed=false;state.bonusPoints=0;state.bonusAttempts=0;state.attempts.fill(0);draw();}
 $('prevBtn').addEventListener('click',()=>{state.stage=Math.max(-1,state.stage-1);draw();});
 $('nextBtn').addEventListener('click',()=>{if(state.stage===6){if(confirm('Začít novou hru? Dosavadní body budou smazány.'))newGame();}else if(!($('nextBtn').disabled)){state.stage++;draw();}});
 $('resetBtn').addEventListener('click',()=>{if(confirm('Opravdu začít znovu? Dosavadní postup se smaže.'))newGame();});
 
 function parseCode(raw){const txt=String(raw).trim().replace(/\s+/g,'').replace(',','.');return /^[+]?\d+(?:\.\d+)?$/.test(txt)?Number(txt):NaN;}
 document.addEventListener('submit',e=>{
- if(e.target.id!=='codeForm'&&e.target.id!=='bonusForm')return;e.preventDefault();
- if(e.target.id==='codeForm'){
+ if(!['codeFormDesktop','codeFormMobile','bonusForm'].includes(e.target.id))return;e.preventDefault();
+ if(e.target.id!=='bonusForm'){
   const i=state.stage;if(i<0||i>4||state.done[i])return;
-  const input=$('codeInput'),msg=$('codeMsg'),value=parseCode(input.value);
+  const input=e.target.querySelector('input'),msg=e.target.querySelector('.codeMsg'),value=parseCode(input.value);
   if(!Number.isFinite(value)){msg.className='codeMsg bad';msg.textContent='Zadej platné číslo.';return;}
   if(Math.abs(value-missions[i].code)<0.000001){
    state.points[i]=state.solViewed[i]?0:Math.max(0,100-(state.hintViewed[i]?20:0)-10*state.attempts[i]);
@@ -513,7 +624,7 @@ document.addEventListener('submit',e=>{
   if(state.stage!==5||state.bonusSolved)return;
   const f=new FormData(e.target), selected=f.get('statement'),reason=$('bonusReason').value,msg=$('bonusMsg');
   if(!selected||!reason){msg.className='codeMsg bad';msg.textContent='Vyber výrok i jeho opravu.';return;}
-  if(selected==='C'&&reason==='4'){
+  if(selected==='ABC'[state.bonusPosition]&&reason==='correct'){
    state.bonusSolved=true;state.bonusPoints=state.bonusViewed?0:Math.max(0,50-10*state.bonusAttempts);draw();
   }else{state.bonusAttempts++;save();msg.className='codeMsg bad';msg.textContent='Ještě to nesedí. Zamysli se nad závislostí energie na proudu.';}
  }
